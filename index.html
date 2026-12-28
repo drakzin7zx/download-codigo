@@ -185,5 +185,54 @@ async function liberarDownload() {
 }
 </script>
 
+<section id="admin" style="max-width:390px;margin:30px auto;padding:24px;background:#121827;border:1px solid #26334a;border-radius:18px;color:white;font-family:Arial,sans-serif;text-align:center">
+  <h2>Painel administrativo</h2>
+  <input id="adminSenha" type="password" placeholder="Senha administrativa" style="width:100%;padding:14px;box-sizing:border-box;margin:10px 0">
+  <input id="adminQuantidade" type="number" min="1" max="1000" value="10" style="width:100%;padding:14px;box-sizing:border-box;margin:10px 0">
+  <button onclick="gerarCodigosAdmin()" style="width:100%;padding:14px;background:#2878ff;color:white;border:0;border-radius:9px;font-weight:bold">
+    GERAR CÓDIGOS
+  </button>
+  <div id="adminMensagem" style="margin-top:15px"></div>
+  <textarea id="adminResultado" readonly style="display:none;width:100%;height:220px;margin-top:15px;box-sizing:border-box"></textarea>
+</section>
+
+<script>
+async function gerarCodigosAdmin() {
+  const senha = document.getElementById("adminSenha").value;
+  const quantidade = Number(document.getElementById("adminQuantidade").value);
+  const mensagem = document.getElementById("adminMensagem");
+  const resultado = document.getElementById("adminResultado");
+
+  mensagem.textContent = "Gerando códigos...";
+  resultado.style.display = "none";
+
+  try {
+    const resposta = await fetch(
+      "https://ykolreqgmlubdswtndoe.supabase.co/functions/v1/gerar-codigos-admin",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ senha, quantidade })
+      }
+    );
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(dados.erro || "Erro ao gerar códigos.");
+    }
+
+    const codigos = dados.codigos.map(item => item.codigo);
+
+    resultado.value = codigos.join("\n");
+    resultado.style.display = "block";
+    mensagem.textContent = codigos.length + " códigos gerados com sucesso!";
+
+  } catch (erro) {
+    mensagem.textContent = erro.message;
+  }
+}
+</script>
+  
 </body>
 </html>
