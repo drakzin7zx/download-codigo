@@ -1,1 +1,189 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Play | Download</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: #080b12;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  width: 100%;
+  max-width: 390px;
+  padding: 32px 24px;
+  background: #121827;
+  border: 1px solid #26334a;
+  border-radius: 18px;
+  text-align: center;
+}
+
+h1 { margin-top: 0; }
+.play { color: #ff3030; }
+
+p { color: #aab5c7; }
+
+input {
+  width: 100%;
+  padding: 15px;
+  margin: 18px 0 12px;
+  border: 1px solid #35445e;
+  border-radius: 9px;
+  background: #080b12;
+  color: white;
+  font-size: 16px;
+  text-align: center;
+}
+
+button, #linkDownload {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  border: 0;
+  border-radius: 9px;
+  background: #2878ff;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button:disabled { opacity: .6; }
+
+#mensagem {
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+#contador {
+  display: none;
+  margin-top: 18px;
+}
+
+#tempo {
+  color: #ff3030;
+  font-size: 32px;
+  margin: 8px 0 18px;
+}
+
+#linkDownload {
+  display: none;
+  background: #16a36a;
+}
+</style>
+</head>
+<body>
+
+<main class="container">
+  <h1><span class="play">▶</span> SMART PLAY</h1>
+  <p>Digite seu código para liberar o download.</p>
+
+  <input id="codigo" type="text"
+    placeholder="Digite seu código" autocomplete="off">
+
+  <button id="botao" onclick="liberarDownload()">
+    LIBERAR DOWNLOAD
+  </button>
+
+  <div id="mensagem"></div>
+
+  <div id="contador">
+    <p>SEU LINK EXPIRA EM</p>
+    <h2 id="tempo">10:00</h2>
+  </div>
+
+  <a id="linkDownload" target="_blank" rel="noopener">
+    BAIXAR APLICATIVO
+  </a>
+</main>
+
+<script>
+let intervalo = null;
+
+async function liberarDownload() {
+  const codigo = document.getElementById("codigo").value.trim();
+  const mensagem = document.getElementById("mensagem");
+  const botao = document.getElementById("botao");
+  const link = document.getElementById("linkDownload");
+  const contador = document.getElementById("contador");
+
+  link.style.display = "none";
+  contador.style.display = "none";
+  clearInterval(intervalo);
+
+  if (!codigo) {
+    mensagem.textContent = "Digite seu código.";
+    return;
+  }
+
+  botao.disabled = true;
+  mensagem.textContent = "Verificando código...";
+
+  try {
+    const resposta = await fetch(
+      "https://ykolreqgmlubdswtndoe.supabase.co/functions/v1/dynamic-processor",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codigo })
+      }
+    );
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(dados.erro || "Código inválido.");
+    }
+
+    link.href = dados.url;
+    link.style.display = "block";
+    contador.style.display = "block";
+    mensagem.textContent = "Código aprovado!";
+
+    let restante = 600;
+    const tempo = document.getElementById("tempo");
+
+    function atualizarContador() {
+      const minutos = Math.floor(restante / 60);
+      const segundos = restante % 60;
+
+      tempo.textContent =
+        String(minutos).padStart(2, "0") + ":" +
+        String(segundos).padStart(2, "0");
+
+      if (restante <= 0) {
+        clearInterval(intervalo);
+        link.style.display = "none";
+        mensagem.textContent = "LINK EXPIRADO. O prazo terminou.";
+        return;
+      }
+
+      restante--;
+    }
+
+    atualizarContador();
+    intervalo = setInterval(atualizarContador, 1000);
+
+  } catch (erro) {
+    mensagem.textContent = erro.message || "Erro ao liberar download.";
+  } finally {
+    botao.disabled = false;
+  }
+}
+</script>
+
+</body>
+</html>
