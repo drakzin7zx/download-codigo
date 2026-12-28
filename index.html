@@ -184,6 +184,116 @@ async function liberarDownload() {
   }
 }
 </script>
-  
+
+<div style="max-width:390px;margin:20px auto;text-align:center">
+  <button onclick="abrirAdmin()" style="background:transparent;color:#64748b;border:1px solid #26334a;padding:8px 18px;border-radius:8px">
+    ADMIN
+  </button>
+</div>
+
+<div id="painelAdmin" style="display:none;max-width:390px;margin:15px auto;padding:24px;background:#121827;border:1px solid #26334a;border-radius:18px;color:white;text-align:center;font-family:Arial,sans-serif">
+
+  <h2>PAINEL ADMINISTRATIVO</h2>
+
+  <div id="loginAdmin">
+    <input id="senhaAdmin" type="password" placeholder="Sua senha" style="width:100%;padding:14px;box-sizing:border-box;margin:12px 0">
+    <button onclick="entrarAdmin()" style="width:100%;padding:14px;background:#2878ff;color:white;border:0;border-radius:9px">
+      ENTRAR
+    </button>
+  </div>
+
+  <div id="geradorAdmin" style="display:none">
+    <p>Quantidade de códigos:</p>
+    <input id="quantidadeAdmin" type="number" min="1" max="1000" value="10" style="width:100%;padding:14px;box-sizing:border-box;margin:12px 0">
+
+    <button onclick="gerarCodigosAdmin()" style="width:100%;padding:14px;background:#16a36a;color:white;border:0;border-radius:9px">
+      GERAR CÓDIGOS
+    </button>
+
+    <textarea id="resultadoAdmin" readonly style="display:none;width:100%;height:220px;margin-top:15px;box-sizing:border-box"></textarea>
+
+    <button onclick="copiarCodigosAdmin()" style="display:none;width:100%;padding:12px;margin-top:10px" id="copiarAdmin">
+      COPIAR CÓDIGOS
+    </button>
+  </div>
+
+  <p id="mensagemAdmin"></p>
+</div>
+
+<script>
+const urlAdmin = "https://ykolreqgmlubdswtndoe.supabase.co/functions/v1/gerar-codigos-admin";
+let senhaAdmin = "";
+
+function abrirAdmin() {
+  const painel = document.getElementById("painelAdmin");
+  painel.style.display = painel.style.display === "none" ? "block" : "none";
+}
+
+async function chamarAdmin(dados) {
+  const resposta = await fetch(urlAdmin, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(dados)
+  });
+
+  const resultado = await resposta.json();
+
+  if (!resposta.ok) {
+    throw new Error(resultado.erro || "Erro na solicitação.");
+  }
+
+  return resultado;
+}
+
+async function entrarAdmin() {
+  const mensagem = document.getElementById("mensagemAdmin");
+  const senha = document.getElementById("senhaAdmin").value;
+
+  mensagem.textContent = "Verificando senha...";
+
+  try {
+    await chamarAdmin({senha, acao:"verificar"});
+    senhaAdmin = senha;
+
+    document.getElementById("loginAdmin").style.display = "none";
+    document.getElementById("geradorAdmin").style.display = "block";
+    mensagem.textContent = "Acesso autorizado!";
+  } catch (erro) {
+    mensagem.textContent = erro.message;
+  }
+}
+
+async function gerarCodigosAdmin() {
+  const mensagem = document.getElementById("mensagemAdmin");
+  const quantidade = Number(document.getElementById("quantidadeAdmin").value);
+
+  mensagem.textContent = "Gerando códigos...";
+
+  try {
+    const dados = await chamarAdmin({
+      senha: senhaAdmin,
+      acao: "gerar",
+      quantidade
+    });
+
+    const codigos = dados.codigos.map(item => item.codigo);
+
+    document.getElementById("resultadoAdmin").value = codigos.join("\n");
+    document.getElementById("resultadoAdmin").style.display = "block";
+    document.getElementById("copiarAdmin").style.display = "block";
+
+    mensagem.textContent = codigos.length + " códigos gerados!";
+  } catch (erro) {
+    mensagem.textContent = erro.message;
+  }
+}
+
+async function copiarCodigosAdmin() {
+  const texto = document.getElementById("resultadoAdmin").value;
+  await navigator.clipboard.writeText(texto);
+  document.getElementById("mensagemAdmin").textContent = "Códigos copiados!";
+}
+</script>
+
 </body>
 </html>
